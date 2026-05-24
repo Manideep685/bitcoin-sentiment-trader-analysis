@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trader Performance × Market Sentiment — Hyperliquid 2024-25</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1318;
+    --surface2: #131b22;
+    --border: #1e2d3a;
+    --accent-blue: #00d4ff;
+    --accent-green: #00ff9d;
+    --accent-red: #ff3b6b;
+    --accent-orange: #ff8c42;
+    --accent-yellow: #ffe566;
+    --text: #e8f4f8;
+    --text-dim: #6b8899;
+    --text-mid: #9ab5c4;
+    --extreme-fear: #ff3b6b;
+    --fear: #ff8c42;
+    --neutral: #ffe566;
+    --greed: #7ed321;
+    --extreme-greed: #00ff9d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    padding: 60px 40px 40px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; left: 30%;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,255,157,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-tag {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.8;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: var(--text);
+    max-width: 800px;
+  }
+  h1 span { color: var(--accent-blue); }
+  .header-sub {
+    margin-top: 16px;
+    color: var(--text-dim);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .header-meta {
+    display: flex;
+    gap: 32px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+  .meta-item { display: flex; flex-direction: column; gap: 4px; }
+  .meta-label { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+  .meta-value { font-size: 18px; font-weight: 500; color: var(--accent-green); font-family: 'Syne', sans-serif; }
+
+  /* LAYOUT */
+  main { padding: 40px; max-width: 1400px; margin: 0 auto; }
+  section { margin-bottom: 60px; }
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; color: var(--text-mid); margin-bottom: 12px; }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--accent-blue); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent-blue));
+  }
+  .kpi-label { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; }
+  .kpi-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--text); }
+  .kpi-sub { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+
+  /* CHART GRID */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) {
+    .chart-grid-2 { grid-template-columns: 1fr; }
+    .chart-grid-3 { grid-template-columns: 1fr; }
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap.tall { height: 320px; }
+
+  /* SENTIMENT BARS */
+  .sentiment-table { width: 100%; border-collapse: collapse; }
+  .sentiment-table th {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim); padding: 8px 12px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .sentiment-table td { padding: 10px 12px; border-bottom: 1px solid rgba(30,45,58,0.5); }
+  .sentiment-table tr:last-child td { border-bottom: none; }
+  .sentiment-badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 3px;
+    font-size: 10px; font-weight: 500; letter-spacing: 1px;
+  }
+  .bar-cell { min-width: 120px; }
+  .bar-bg { background: var(--border); border-radius: 2px; height: 6px; margin-top: 4px; }
+  .bar-fill { height: 6px; border-radius: 2px; transition: width 0.8s ease; }
+
+  /* INSIGHT BOXES */
+  .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-color, var(--accent-blue));
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .insight-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px; font-weight: 800;
+    color: var(--accent-color, var(--accent-blue));
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .insight-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .insight-desc { font-size: 11px; color: var(--text-dim); line-height: 1.7; }
+
+  /* TRADER TABLE */
+  .trader-table { width: 100%; border-collapse: collapse; }
+  .trader-table th {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim); padding: 8px 16px; text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  .trader-table th:first-child { text-align: left; }
+  .trader-table td { padding: 10px 16px; border-bottom: 1px solid rgba(30,45,58,0.4); text-align: right; }
+  .trader-table td:first-child { text-align: left; font-size: 10px; color: var(--text-dim); font-family: 'JetBrains Mono'; }
+  .pos { color: var(--accent-green); }
+  .neg { color: var(--accent-red); }
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    font-size: 9px; font-weight: 700; margin-right: 8px;
+    background: var(--border); color: var(--text-dim);
+  }
+  .rank-1 { background: rgba(255,229,102,0.15); color: var(--accent-yellow); }
+  .rank-2 { background: rgba(0,212,255,0.1); color: var(--accent-blue); }
+  .rank-3 { background: rgba(0,255,157,0.1); color: var(--accent-green); }
+
+  /* STRATEGY GRID */
+  .strategy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .strategy-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .strategy-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .strategy-icon { font-size: 20px; }
+  .strategy-sentiment { font-size: 10px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+  .strategy-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .strategy-body { font-size: 11px; color: var(--text-dim); line-height: 1.8; }
+  .strategy-body li { margin-left: 12px; margin-bottom: 4px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 40px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-card, .chart-card, .insight-card, .strategy-card {
+    animation: fadeUp 0.5s ease both;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">Primetrade.ai · Data Science Assignment</div>
+  <h1>Trader Performance<br><span>× Market Sentiment</span></h1>
+  <div class="header-sub">Hyperliquid Historical Trades · Bitcoin Fear &amp; Greed Index · 2024–2025</div>
+  <div class="header-meta">
+    <div class="meta-item">
+      <span class="meta-label">Total Trades</span>
+      <span class="meta-value">211,224</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Closed PnL Trades</span>
+      <span class="meta-value">104,408</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Unique Traders</span>
+      <span class="meta-value">32</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Total Net PnL</span>
+      <span class="meta-value">$10.25M</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Overall Win Rate</span>
+      <span class="meta-value">83.5%</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── SECTION 1: KPIs ── -->
+  <section>
+    <div class="section-label">01 — Overview</div>
+    <h2>Key Performance Summary</h2>
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color: var(--extreme-greed)">
+        <div class="kpi-label">Best Profit Factor</div>
+        <div class="kpi-value">11.02×</div>
+        <div class="kpi-sub">During Extreme Greed</div>
+      </div>
+      <div class="kpi-card" style="--accent-color: var(--greed)">
+        <div class="kpi-label">Best Avg PnL/Trade</div>
+        <div class="kpi-value">$130.2</div>
+        <div class="kpi-sub">Extreme Greed regime</div>
+      </div>
+      <div class="kpi-card" style="--accent-color: var(--fear)">
+        <div class="kpi-label">Highest Win Rate</div>
+        <div class="kpi-value">89.2%</div>
+        <div class="kpi-sub">Extreme Greed regime</div>
+      </div>
+      <div class="kpi-card" style="--accent-color: var(--accent-blue)">
+        <div class="kpi-label">Best Trade Size</div>
+        <div class="kpi-value">$8,041</div>
+        <div class="kpi-sub">Avg during Fear (largest)</div>
+      </div>
+      <div class="kpi-card" style="--accent-color: var(--accent-red)">
+        <div class="kpi-label">Largest Single Loss</div>
+        <div class="kpi-value">-$118K</div>
+        <div class="kpi-sub">ETH trade · Greed regime</div>
+      </div>
+      <div class="kpi-card" style="--accent-color: var(--accent-yellow)">
+        <div class="kpi-label">Top Trader PnL</div>
+        <div class="kpi-value">$2.14M</div>
+        <div class="kpi-sub">0xb123... · 6,279 trades</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 2: Sentiment Performance Table ── -->
+  <section>
+    <div class="section-label">02 — Sentiment Analysis</div>
+    <h2>Performance Breakdown by Market Sentiment</h2>
+
+    <div class="chart-grid-2" style="margin-bottom: 24px;">
+      <div class="chart-card">
+        <h3>Total PnL by Sentiment ($)</h3>
+        <div class="chart-wrap">
+          <canvas id="pnlBySentiment"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Win Rate &amp; Profit Factor by Sentiment</h3>
+        <div class="chart-wrap">
+          <canvas id="winRateSentiment"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom: 24px;">
+      <h3>Detailed Sentiment Scorecard</h3>
+      <table class="sentiment-table">
+        <thead>
+          <tr>
+            <th>Sentiment</th>
+            <th>Trades</th>
+            <th>Total PnL</th>
+            <th>Avg PnL/Trade</th>
+            <th>Win Rate</th>
+            <th>Profit Factor</th>
+            <th>Avg Trade Size</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="sentiment-badge" style="background:rgba(255,59,107,0.15);color:#ff3b6b">Extreme Fear</span></td>
+            <td>10,406</td>
+            <td class="pos">$739,110</td>
+            <td>$71.03</td>
+            <td>76.2%</td>
+            <td>2.16×</td>
+            <td class="bar-cell"><span style="color:var(--text-mid)">$5,468</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:68%;background:var(--extreme-fear)"></div></div></td>
+          </tr>
+          <tr>
+            <td><span class="sentiment-badge" style="background:rgba(255,140,66,0.15);color:#ff8c42">Fear</span></td>
+            <td>29,808</td>
+            <td class="pos">$3,357,155</td>
+            <td>$112.63</td>
+            <td>87.3%</td>
+            <td>6.66×</td>
+            <td class="bar-cell"><span style="color:var(--text-mid)">$8,041</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--fear)"></div></div></td>
+          </tr>
+          <tr>
+            <td><span class="sentiment-badge" style="background:rgba(255,229,102,0.15);color:#ffe566">Neutral</span></td>
+            <td>18,159</td>
+            <td class="pos">$1,292,921</td>
+            <td>$71.20</td>
+            <td>82.4%</td>
+            <td>4.32×</td>
+            <td class="bar-cell"><span style="color:var(--text-mid)">$5,556</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:69%;background:var(--neutral)"></div></div></td>
+          </tr>
+          <tr>
+            <td><span class="sentiment-badge" style="background:rgba(126,211,33,0.15);color:#7ed321">Greed</span></td>
+            <td>25,176</td>
+            <td class="pos">$2,150,129</td>
+            <td>$85.40</td>
+            <td>76.9%</td>
+            <td>3.03×</td>
+            <td class="bar-cell"><span style="color:var(--text-mid)">$5,439</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:68%;background:var(--greed)"></div></div></td>
+          </tr>
+          <tr>
+            <td><span class="sentiment-badge" style="background:rgba(0,255,157,0.15);color:#00ff9d">Extreme Greed</span></td>
+            <td>20,853</td>
+            <td class="pos">$2,715,171</td>
+            <td>$130.21</td>
+            <td>89.2%</td>
+            <td>11.02×</td>
+            <td class="bar-cell"><span style="color:var(--text-mid)">$2,780</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:35%;background:var(--extreme-greed)"></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── SECTION 3: Fear vs Greed Regime ── -->
+  <section>
+    <div class="section-label">03 — Regime Comparison</div>
+    <h2>Fear Regime vs. Greed Regime</h2>
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <h3>Total PnL by Regime</h3>
+        <div class="chart-wrap">
+          <canvas id="regimePnl"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Win Rate by Regime</h3>
+        <div class="chart-wrap">
+          <canvas id="regimeWR"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Avg Trade Size by Regime ($)</h3>
+        <div class="chart-wrap">
+          <canvas id="regimeSize"></canvas>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+      <div class="insight-card" style="--accent-color: var(--extreme-fear)">
+        <div class="insight-number">84.4%</div>
+        <div class="insight-title">Fear Regime Win Rate</div>
+        <div class="insight-desc">Higher win rate than Greed (+2.4%). Traders are more disciplined and selective in fear conditions.</div>
+      </div>
+      <div class="insight-card" style="--accent-color: var(--extreme-greed)">
+        <div class="insight-number">$7,375</div>
+        <div class="insight-title">Avg Size in Fear Regime</div>
+        <div class="insight-desc">74% larger position sizes during fear vs. greed ($4,234). Possibly exploiting oversold conditions with conviction.</div>
+      </div>
+      <div class="insight-card" style="--accent-color: var(--accent-blue)">
+        <div class="insight-number">$4.87M</div>
+        <div class="insight-title">Greed Regime Total PnL</div>
+        <div class="insight-desc">Higher absolute PnL during Greed due to 14.5% more trades, even though per-trade metrics are lower.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 4: Monthly Trend ── -->
+  <section>
+    <div class="section-label">04 — Temporal Patterns</div>
+    <h2>Monthly PnL &amp; Trading Volume</h2>
+    <div class="chart-card full">
+      <h3>Monthly Net PnL (2024–2025)</h3>
+      <div class="chart-wrap tall">
+        <canvas id="monthlyPnl"></canvas>
+      </div>
+    </div>
+    <div class="chart-grid-2" style="margin-top:20px;">
+      <div class="chart-card">
+        <h3>Monthly Trade Count</h3>
+        <div class="chart-wrap">
+          <canvas id="monthlyTrades"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Hourly Win Rate (IST)</h3>
+        <div class="chart-wrap">
+          <canvas id="hourlyWR"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 5: Long vs Short ── -->
+  <section>
+    <div class="section-label">05 — Directional Analysis</div>
+    <h2>Long vs. Short Strategy by Sentiment</h2>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <h3>Long (Close Long) PnL by Sentiment</h3>
+        <div class="chart-wrap">
+          <canvas id="longBySent"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Short (Close Short) PnL by Sentiment</h3>
+        <div class="chart-wrap">
+          <canvas id="shortBySent"></canvas>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;" class="insights-grid">
+      <div class="insight-card" style="--accent-color:var(--fear)">
+        <div class="insight-number">$1.91M</div>
+        <div class="insight-title">Short PnL in Fear</div>
+        <div class="insight-desc">The most profitable single directional-sentiment combo. Shorting during Fear yields more than going long ($1.43M). Counter-intuitive but powerful.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--extreme-greed)">
+        <div class="insight-number">$2.08M</div>
+        <div class="insight-title">"Sell" Events in Extreme Greed</div>
+        <div class="insight-desc">Sell/liquidation events during Extreme Greed generate massive realised PnL — top traders lock in profits at the euphoria peak.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--accent-red)">
+        <div class="insight-number">-$141K</div>
+        <div class="insight-title">Sell Events in Extreme Fear</div>
+        <div class="insight-desc">Sell events in Extreme Fear are the worst outcome — panic-selling destroys value. 42% win rate, the lowest across all categories.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 6: Coin Analysis ── -->
+  <section>
+    <div class="section-label">06 — Asset Analysis</div>
+    <h2>Top 10 Coins by Net PnL</h2>
+    <div class="chart-card full">
+      <div class="chart-wrap tall">
+        <canvas id="coinPnl"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 7: Trader Rankings ── -->
+  <section>
+    <div class="section-label">07 — Trader Rankings</div>
+    <h2>Account Performance Leaderboard</h2>
+    <div class="chart-card">
+      <table class="trader-table">
+        <thead>
+          <tr>
+            <th>Account (truncated)</th>
+            <th>Net PnL</th>
+            <th>Trades</th>
+            <th>Win Rate</th>
+            <th>Avg PnL/Trade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="rank-badge rank-1">1</span>0xb123...ed23</td>
+            <td class="pos">$2,143,383</td>
+            <td>6,279</td>
+            <td>79.1%</td>
+            <td class="pos">$341.4</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-2">2</span>0x0833...9012</td>
+            <td class="pos">$1,600,230</td>
+            <td>1,732</td>
+            <td>79.3%</td>
+            <td class="pos">$923.9</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-3">3</span>0xbaaa...7864</td>
+            <td class="pos">$940,164</td>
+            <td>9,997</td>
+            <td>99.1%</td>
+            <td class="pos">$94.0</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge">4</span>0x513b...4ff1</td>
+            <td class="pos">$840,423</td>
+            <td>5,482</td>
+            <td>89.5%</td>
+            <td class="pos">$153.3</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge">5</span>0xbee1...7aab</td>
+            <td class="pos">$836,081</td>
+            <td>22,551</td>
+            <td>76.3%</td>
+            <td class="pos">$37.1</td>
+          </tr>
+          <tr style="border-top:1px solid var(--accent-red);opacity:0.7">
+            <td><span class="rank-badge" style="background:rgba(255,59,107,0.1);color:var(--accent-red)">▼</span>0x8170...a63b</td>
+            <td class="neg">-$167,621</td>
+            <td>2,341</td>
+            <td>75.2%</td>
+            <td class="neg">-$71.6</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:16px;" class="chart-grid-2">
+      <div class="chart-card">
+        <h3>Top Trader — Sentiment PnL Breakdown (0xb123...)</h3>
+        <div class="chart-wrap">
+          <canvas id="topTraderSent"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Top Trader — Win Rate by Sentiment</h3>
+        <div class="chart-wrap">
+          <canvas id="topTraderWR"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 8: Key Insights ── -->
+  <section>
+    <div class="section-label">08 — Hidden Patterns</div>
+    <h2>Key Insights &amp; Hidden Patterns</h2>
+    <div class="insights-grid">
+      <div class="insight-card" style="--accent-color:var(--extreme-greed)">
+        <div class="insight-number">11×</div>
+        <div class="insight-title">Extreme Greed Profit Factor</div>
+        <div class="insight-desc">The most efficient trading environment. For every $1 lost, traders make $11 back. Traders likely benefit from momentum and trend-following during euphoria.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--fear)">
+        <div class="insight-number">6.66×</div>
+        <div class="insight-title">Fear is Highly Profitable</div>
+        <div class="insight-desc">Fear regime shows the second-best profit factor AND the highest average trade size ($8,041). Experienced traders size up when others panic.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--accent-orange)">
+        <div class="insight-number">-3.3%</div>
+        <div class="insight-title">FG Index Predicts Size</div>
+        <div class="insight-desc">Weak negative correlation (-0.033) between FG value and trade size: as greed rises, position sizes shrink. Traders become more cautious in euphoria.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--accent-yellow)">
+        <div class="insight-number">12PM</div>
+        <div class="insight-title">Highest Avg PnL Hour</div>
+        <div class="insight-desc">12:00–13:00 IST produces the highest avg PnL per trade ($243). Coincides with European morning open — overlapping Asian close creates peak liquidity.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--extreme-fear)">
+        <div class="insight-number">2.16×</div>
+        <div class="insight-title">Worst in Extreme Fear</div>
+        <div class="insight-desc">Extreme Fear is the worst-performing sentiment with the lowest profit factor and win rate (76.2%). The 42% win rate on "Sell" events confirms panic-driven losses.</div>
+      </div>
+      <div class="insight-card" style="--accent-color:var(--accent-blue)">
+        <div class="insight-number">99.1%</div>
+        <div class="insight-title">Near-Perfect Win Rate</div>
+        <div class="insight-desc">Trader 0xbaaa... achieves an extraordinary 99.1% win rate across 9,997 trades — suggesting a systematic market-making or delta-neutral strategy.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 9: Strategies ── -->
+  <section>
+    <div class="section-label">09 — Strategy Recommendations</div>
+    <h2>Data-Driven Trading Strategies</h2>
+    <div class="strategy-grid">
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">😱</span>
+          <div>
+            <div class="strategy-sentiment">Extreme Fear</div>
+            <div class="strategy-title">Contrarian Long + Short Selective</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>Avoid panic-sells entirely (42% win rate)</li>
+            <li>Scale into longs on key support levels</li>
+            <li>Keep position sizes moderate (volatility is high)</li>
+            <li>Only short with clear momentum confirmation</li>
+            <li>Profit factor: 2.16× — be selective, not aggressive</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">😨</span>
+          <div>
+            <div class="strategy-sentiment">Fear</div>
+            <div class="strategy-title">Maximum Conviction — Size Up</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>This is the prime buying opportunity window</li>
+            <li>Increase position sizes (avg $8K — highest regime)</li>
+            <li>Shorting outperforms longs here ($1.91M vs $1.43M)</li>
+            <li>87.3% win rate — deploy capital aggressively</li>
+            <li>Profit factor 6.66× — best risk/reward environment</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">😐</span>
+          <div>
+            <div class="strategy-sentiment">Neutral</div>
+            <div class="strategy-title">Range-Bound — Balanced Approach</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>Balanced long/short mix, no directional bias</li>
+            <li>Moderate sizing — uncertainty warrants caution</li>
+            <li>82.4% win rate still strong; avoid over-trading</li>
+            <li>Profit factor 4.32× — decent but not peak efficiency</li>
+            <li>Wait for sentiment to shift before scaling up</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">😄</span>
+          <div>
+            <div class="strategy-sentiment">Greed</div>
+            <div class="strategy-title">Ride Momentum, Tighten Stops</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>Follow trend — momentum is your friend here</li>
+            <li>Reduce size vs. Fear regime (lower profit factor)</li>
+            <li>Win rate dips to 76.9% — be disciplined on exits</li>
+            <li>Biggest single losses occur in this regime</li>
+            <li>Consider tighter stop-losses than usual</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">🤑</span>
+          <div>
+            <div class="strategy-sentiment">Extreme Greed</div>
+            <div class="strategy-title">Systematic Profit-Taking</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>Best profit factor (11×) but smallest position sizes</li>
+            <li>Trade frequently but with smaller sizes</li>
+            <li>89.2% win rate — system nearly always right here</li>
+            <li>Prioritise "Sell" and profit-taking events ($2.08M)</li>
+            <li>Avoid new large longs — reversal risk elevated</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-header">
+          <span class="strategy-icon">🕐</span>
+          <div>
+            <div class="strategy-sentiment">Time-Based</div>
+            <div class="strategy-title">Trade 12–13:00 IST Window</div>
+          </div>
+        </div>
+        <div class="strategy-body">
+          <ul>
+            <li>12:00 IST produces $243 avg PnL — highest of the day</li>
+            <li>07:00 IST also strong ($171 avg) — Asian peak liquidity</li>
+            <li>Avoid 23:00 IST ($37 avg) — lowest PnL hour</li>
+            <li>Combine time-of-day with sentiment for best edge</li>
+            <li>Best combo: 12PM IST + Fear sentiment</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>PRIMETRADE.AI · HYPERLIQUID ANALYSIS · 211,224 TRADES · 2024–2025 · CONFIDENTIAL</footer>
+
+<script>
+// ── CHART DEFAULTS ──────────────────────────────────────────────────────
+Chart.defaults.color = '#6b8899';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const sentLabels = ['Extreme Fear', 'Fear', 'Neutral', 'Greed', 'Extreme Greed'];
+const sentColors = ['#ff3b6b', '#ff8c42', '#ffe566', '#7ed321', '#00ff9d'];
+const sentAlpha  = ['rgba(255,59,107,0.7)', 'rgba(255,140,66,0.7)', 'rgba(255,229,102,0.7)', 'rgba(126,211,33,0.7)', 'rgba(0,255,157,0.7)'];
+const gridColor = 'rgba(30,45,58,0.6)';
+
+const baseOpts = (extra={}) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0d1318', borderColor: '#1e2d3a', borderWidth: 1, padding: 10 } },
+  scales: {
+    x: { grid: { color: gridColor }, ticks: { color: '#6b8899' } },
+    y: { grid: { color: gridColor }, ticks: { color: '#6b8899' } }
+  },
+  ...extra
+});
+
+// 1. PnL by Sentiment
+new Chart(document.getElementById('pnlBySentiment'), {
+  type: 'bar',
+  data: {
+    labels: sentLabels,
+    datasets: [{ data: [739110, 3357155, 1292921, 2150129, 2715171], backgroundColor: sentAlpha, borderColor: sentColors, borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 2. Win Rate + Profit Factor
+new Chart(document.getElementById('winRateSentiment'), {
+  type: 'bar',
+  data: {
+    labels: sentLabels,
+    datasets: [
+      { label: 'Win Rate %', data: [76.2, 87.3, 82.4, 76.9, 89.2], backgroundColor: sentAlpha, borderColor: sentColors, borderWidth: 1.5, borderRadius: 4, yAxisID: 'y' },
+      { label: 'Profit Factor', data: [2.16, 6.66, 4.32, 3.03, 11.02], type: 'line', borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.1)', borderWidth: 2, pointRadius: 4, yAxisID: 'y2' }
+    ]
+  },
+  options: {
+    ...baseOpts(),
+    plugins: { legend: { display: true, labels: { color: '#6b8899', boxWidth: 12, font: { size: 10 } } }, tooltip: { backgroundColor: '#0d1318', borderColor: '#1e2d3a', borderWidth: 1 } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: '#6b8899' } },
+      y: { grid: { color: gridColor }, ticks: { color: '#6b8899' }, max: 100 },
+      y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#00d4ff' } }
+    }
+  }
+});
+
+// 3. Regime PnL
+new Chart(document.getElementById('regimePnl'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Fear Regime', 'Greed Regime', 'Neutral'],
+    datasets: [{ data: [4096266, 4865301, 1335393], backgroundColor: ['rgba(255,140,66,0.75)', 'rgba(0,255,157,0.75)', 'rgba(255,229,102,0.75)'], borderColor: ['#ff8c42', '#00ff9d', '#ffe566'], borderWidth: 1.5 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'bottom', labels: { color: '#6b8899', font: { size: 10 }, padding: 10, boxWidth: 10 } } } }
+});
+
+// 4. Regime Win Rate
+new Chart(document.getElementById('regimeWR'), {
+  type: 'bar',
+  data: {
+    labels: ['Fear Regime', 'Greed Regime', 'Neutral'],
+    datasets: [{ data: [84.4, 82.5, 82.4], backgroundColor: ['rgba(255,140,66,0.7)', 'rgba(0,255,157,0.7)', 'rgba(255,229,102,0.7)'], borderColor: ['#ff8c42', '#00ff9d', '#ffe566'], borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: { ...baseOpts(), scales: { x: { grid: { color: gridColor }, ticks: { color: '#6b8899' } }, y: { grid: { color: gridColor }, ticks: { color: '#6b8899' }, min: 80, max: 86 } } }
+});
+
+// 5. Regime Size
+new Chart(document.getElementById('regimeSize'), {
+  type: 'bar',
+  data: {
+    labels: ['Fear Regime', 'Greed Regime', 'Neutral'],
+    datasets: [{ data: [7375, 4234, 5559], backgroundColor: ['rgba(255,140,66,0.7)', 'rgba(0,255,157,0.7)', 'rgba(255,229,102,0.7)'], borderColor: ['#ff8c42', '#00ff9d', '#ffe566'], borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 6. Monthly PnL
+const months = ['Dec-23','Jan-24','Feb-24','Mar-24','Apr-24','May-24','Jun-24','Jul-24','Aug-24','Sep-24','Oct-24','Nov-24','Dec-24','Jan-25','Feb-25','Mar-25','Apr-25','May-25'];
+const mPnl   = [2016,-13086,49863,124983,8039,29331,102984,138562,-106817,48236,86264,133430,3005071,767746,2396979,2153251,1315571,54537];
+const barColors = mPnl.map(v => v >= 0 ? 'rgba(0,255,157,0.7)' : 'rgba(255,59,107,0.7)');
+const barBorder = mPnl.map(v => v >= 0 ? '#00ff9d' : '#ff3b6b');
+new Chart(document.getElementById('monthlyPnl'), {
+  type: 'bar',
+  data: { labels: months, datasets: [{ data: mPnl, backgroundColor: barColors, borderColor: barBorder, borderWidth: 1.5, borderRadius: 4 }] },
+  options: baseOpts()
+});
+
+// 7. Monthly trades
+const mTrades = [171,1039,1616,1348,621,481,739,1280,345,227,276,3047,16087,9411,19719,21121,26206,674];
+new Chart(document.getElementById('monthlyTrades'), {
+  type: 'line',
+  data: { labels: months, datasets: [{ data: mTrades, borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.1)', borderWidth: 2, pointRadius: 3, tension: 0.3, fill: true }] },
+  options: baseOpts()
+});
+
+// 8. Hourly win rate
+const hours = Array.from({length:24},(_,i)=>i+':00');
+const hWR   = [84.8,89.2,82.8,82.9,79.1,82.8,74.7,82.2,76.0,92.7,73.0,85.5,81.1,87.9,85.2,85.9,84.4,78.2,92.8,77.4,82.1,85.0,85.3,85.0];
+new Chart(document.getElementById('hourlyWR'), {
+  type: 'line',
+  data: { labels: hours, datasets: [{ data: hWR, borderColor: '#ffe566', backgroundColor: 'rgba(255,229,102,0.1)', borderWidth: 2, pointRadius: 2, tension: 0.3, fill: true }] },
+  options: { ...baseOpts(), scales: { x: { grid: { color: gridColor }, ticks: { color: '#6b8899', maxRotation: 45 } }, y: { grid: { color: gridColor }, ticks: { color: '#6b8899' }, min: 60, max: 100 } } }
+});
+
+// 9. Long PnL by sentiment
+new Chart(document.getElementById('longBySent'), {
+  type: 'bar',
+  data: {
+    labels: sentLabels,
+    datasets: [{ label: 'Long PnL', data: [506753, 1432582, 527788, 711491, 444316], backgroundColor: sentAlpha, borderColor: sentColors, borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 10. Short PnL by sentiment
+new Chart(document.getElementById('shortBySent'), {
+  type: 'bar',
+  data: {
+    labels: sentLabels,
+    datasets: [{ label: 'Short PnL', data: [384639, 1914986, 554558, 624923, 188221], backgroundColor: sentAlpha, borderColor: sentColors, borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 11. Coin PnL
+new Chart(document.getElementById('coinPnl'), {
+  type: 'bar',
+  data: {
+    labels: ['@107','HYPE','SOL','ETH','BTC','MELANIA','ENA','SUI','ZRO','DOGE'],
+    datasets: [{ data: [2783913,1948485,1639556,1319979,868045,390351,217330,199269,183778,147543],
+      backgroundColor: 'rgba(0,212,255,0.6)', borderColor: '#00d4ff', borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 12. Top Trader Sentiment PnL
+new Chart(document.getElementById('topTraderSent'), {
+  type: 'bar',
+  data: {
+    labels: sentLabels,
+    datasets: [{ data: [9545,93165,401309,534058,1105305], backgroundColor: sentAlpha, borderColor: sentColors, borderWidth: 1.5, borderRadius: 4 }]
+  },
+  options: baseOpts()
+});
+
+// 13. Top Trader Win Rate
+new Chart(document.getElementById('topTraderWR'), {
+  type: 'radar',
+  data: {
+    labels: sentLabels,
+    datasets: [{
+      label: 'Win Rate %',
+      data: [58, 99, 85, 65, 94],
+      borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.1)',
+      borderWidth: 2, pointBackgroundColor: sentColors, pointRadius: 5
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { r: { grid: { color: gridColor }, ticks: { color: '#6b8899', backdropColor: 'transparent' }, pointLabels: { color: '#9ab5c4', font: { size: 9 } }, min: 0, max: 100 } },
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+</body>
+</html>
